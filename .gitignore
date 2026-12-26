@@ -1,0 +1,44 @@
+# Private project material
+projectDocs/
+sessions/
+
+# Data and trained models are never committed.
+# Scraped article text is kept private for research only.
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+/models/**
+!/models/.gitkeep
+
+# Environment and secrets
+.venv/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# LaTeX build files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Operating system and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

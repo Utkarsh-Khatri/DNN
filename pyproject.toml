@@ -1,0 +1,38 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "crashnews"
+version = "0.1.0"
+description = "A crash-by-crash road accident dataset for Nepal built from news, with a comparison of deep learning models for extracting crash details."
+authors = [{ name = "Utkarsh Khatri" }]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4",
+    "pandas",
+    "python-dotenv",
+    "rapidfuzz",
+    "requests",
+    "tqdm",
+    "trafilatura",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 99
+src = ["crashnews"]
+include = ["pyproject.toml", "crashnews/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["crashnews"]
+force-sort-within-sections = true
