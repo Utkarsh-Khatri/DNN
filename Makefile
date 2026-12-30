@@ -32,6 +32,18 @@ format:
 	uv run ruff check --fix
 	uv run ruff format
 
+## Run the test suite
+.PHONY: test
+test:
+	uv run pytest
+
+## Collect, normalise and filter all articles from 2021 to 2026
+.PHONY: data
+data:
+	uv run python -m crashnews.dataset collect --outlet all --start 2021-01 --end 2026-12
+	uv run python -m crashnews.dataset normalise
+	uv run python -m crashnews.dataset filter
+
 #################################################################################
 # Self Documenting Commands                                                     #
 #################################################################################

@@ -19,6 +19,11 @@ INTERIM_DATA_DIR = DATA_DIR / "interim"  # filtered and de-duplicated articles
 PROCESSED_DATA_DIR = DATA_DIR / "processed"  # final crash records
 EXTERNAL_DATA_DIR = DATA_DIR / "external"  # police figures and place-name gazetteer
 
+# Files written by the collection stage.
+COLLECTION_LOG = RAW_DATA_DIR / "collection_log.csv"  # one row per outlet-month fetch
+ARTICLES_FILE = INTERIM_DATA_DIR / "articles.parquet"
+CANDIDATES_FILE = INTERIM_DATA_DIR / "crash_candidates.parquet"
+
 MODELS_DIR = PROJ_ROOT / "models"
 
 REPORTS_DIR = PROJ_ROOT / "reports"
@@ -30,6 +35,8 @@ NEPAL_TZ = timezone(timedelta(hours=5, minutes=45))
 # Polite scraping: wait between requests and identify the scraper honestly.
 REQUEST_DELAY_SECONDS = 2.0
 USER_AGENT = os.getenv("CRASHNEWS_USER_AGENT", "crashnews-research/0.1")
+HTTP_TIMEOUT_SECONDS = 60
+HTTP_MAX_RETRIES = 5
 
 # One seed for every random split and training run, so results can be repeated.
 RANDOM_SEED = 42

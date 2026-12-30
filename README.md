@@ -47,7 +47,25 @@ Common tasks (also available through `make` where it is installed):
 
 ```bash
 uv run ruff check --fix && uv run ruff format   # format and lint
+uv run pytest                                   # run the tests
 ```
+
+## Data collection
+
+Stage 1 downloads every post from each outlet month by month, turns the posts into one table and
+keeps the likely crash reports.
+
+```bash
+uv run python -m crashnews.dataset collect --outlet all --start 2021-01 --end 2026-12
+uv run python -m crashnews.dataset normalise    # build data/interim/articles.parquet
+uv run python -m crashnews.dataset filter       # build data/interim/crash_candidates.parquet
+uv run python -m crashnews.dataset summary      # counts by outlet and month
+uv run python -m crashnews.dataset sample --n 20 --seed 42   # titles to check by hand
+```
+
+The outlets are `onlinekhabar_ne` and `onlinekhabar_en`. Months already recorded as complete in
+`data/raw/collection_log.csv` are skipped, so an interrupted run can simply be started again.
+Use `--force` to download a month again. `make data` runs the first three commands.
 
 ## Data and ethics
 
@@ -82,7 +100,18 @@ uv run ruff check --fix && uv run ruff format   # format and lint
 │   ├── figures        <- Plots used in the report
 │   └── latex          <- Final report source
 │
+├── tests              <- Offline tests for the source code
+│
 └── crashnews          <- Source code for this project
     ├── __init__.py    <- Makes crashnews a Python package
-    └── config.py      <- Paths and constants shared by every stage
+    ├── config.py      <- Paths and constants shared by every stage
+    ├── dataset.py     <- Command line for collecting and preparing articles
+    │
+    └── collect        <- Stage 1: news collection
+        ├── __init__.py    <- Makes collect a Python package
+        ├── http.py        <- Rate-limited requests and robots.txt checks
+        ├── keywords.py    <- Keyword filter for likely crash reports
+        ├── normalise.py   <- Turns raw posts into one article table
+        ├── outlets.py     <- The news outlets that are collected
+        └── wordpress.py   <- Month-by-month download from WordPress sites
 ```

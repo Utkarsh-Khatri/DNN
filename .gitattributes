@@ -1,0 +1,3 @@
+# Store and check out text files with Unix line endings on every platform,
+# so the Makefile and scripts also work on Linux and Google Colab.
+* text=auto eol=lf
