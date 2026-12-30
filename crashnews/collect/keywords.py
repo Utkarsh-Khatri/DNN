@@ -1,9 +1,11 @@
 """Keyword filter that picks out likely crash reports, favouring recall.
 
-A candidate needs at least one event term and at least one harm or vehicle term. Nepali event
-terms match at the start of a word with any ending, because verbs inflect heavily. Nepali harm
-and vehicle nouns must be whole words, optionally with a case ending or plural, so that कार
-("car") is not found inside सरकार ("government"). English terms match whole words only.
+Strong events, such as दुर्घटना or "collision", make a candidate beside any harm or vehicle term.
+Weak events, such as लडेर or "hit", are common in other news, so they count only beside a vehicle
+term. Nepali event stems match at the start of a word with any ending, because verbs inflect
+heavily. Nepali harm and vehicle nouns must be whole words, optionally with a case ending or
+plural, so that कार ("car") is not found inside सरकार ("government"). English terms match whole
+words only.
 """
 
 import re
@@ -14,11 +16,11 @@ import pandas as pd
 from crashnews import config
 
 # Stems that begin verb and noun forms, e.g. ठोक्किँदा or दुर्घटनामा.
-NE_EVENT = ["दुर्घटना", "ठक्कर", "पल्टि", "किचि", "ठोक्कि", "ठोकि", "खसेर", "खस्दा"]
-NE_HARM_VEHICLE = [
-    "घाइते",
-    "मृत्यु",
-    "ज्यान गुमा",
+NE_EVENT = ["दुर्घटना", "ठक्कर", "पल्टि", "ठोक्कि", "ठोकि"]
+# Run over, crushed or fallen: these also describe mishaps that involve no vehicle.
+NE_WEAK_EVENT = ["किच", "च्याप", "लडेर", "खसेर", "खस्दा"]
+NE_HARM = ["घाइते", "मृत्यु", "ज्यान गुमा"]
+NE_VEHICLE = [
     "बस",
     "जीप",
     "जिप",
@@ -58,15 +60,20 @@ EN_EVENT = [
     "run over",
     "hit by",
 ]
-EN_HARM_VEHICLE = [
-    "killed",
-    "kills",
-    "dead",
-    "died",
-    "death",
-    "deaths",
-    "injured",
-    "injuries",
+EN_WEAK_EVENT = [
+    "hit",
+    "hits",
+    "falls",
+    "fell",
+    "crushed",
+    "crushes",
+    "knocked",
+    "veered",
+    "toppled",
+]
+EN_HARM = ["killed", "kills", "dead", "died", "death", "deaths", "injured", "injuries"]
+# Pedestrians are listed with the vehicles because they are road users.
+EN_VEHICLE = [
     "bus",
     "buses",
     "jeep",
@@ -124,14 +131,18 @@ def _word_pattern(term: str) -> re.Pattern[str]:
 
 
 # All patterns are compiled once, when the module is imported.
-_PATTERNS = {term: _event_pattern(term) for term in NE_EVENT}
-_PATTERNS.update({term: _noun_pattern(term) for term in NE_HARM_VEHICLE})
+_PATTERNS = {term: _event_pattern(term) for term in NE_EVENT + NE_WEAK_EVENT}
+_PATTERNS.update({term: _noun_pattern(term) for term in NE_HARM + NE_VEHICLE})
 # "Lost life" is a phrase whose verb inflects (गुमाए, गुमाएका), so its end is left open.
 _PATTERNS["ज्यान गुमा"] = re.compile(rf"(?<!{_LETTER})ज्यान\s+गुमा")
-_PATTERNS.update({term: _word_pattern(term) for term in EN_EVENT + EN_HARM_VEHICLE})
+_PATTERNS.update(
+    {term: _word_pattern(term) for term in EN_EVENT + EN_WEAK_EVENT + EN_HARM + EN_VEHICLE}
+)
 
-_EVENT_TERMS = set(NE_EVENT + EN_EVENT)
-_HARM_VEHICLE_TERMS = set(NE_HARM_VEHICLE + EN_HARM_VEHICLE)
+_STRONG_TERMS = set(NE_EVENT + EN_EVENT)
+_WEAK_TERMS = set(NE_WEAK_EVENT + EN_WEAK_EVENT)
+_HARM_TERMS = set(NE_HARM + EN_HARM)
+_VEHICLE_TERMS = set(NE_VEHICLE + EN_VEHICLE)
 
 
 def match_keywords(text: str) -> list[str]:
@@ -141,8 +152,14 @@ def match_keywords(text: str) -> list[str]:
 
 
 def _meets_rule(terms: list[str]) -> bool:
-    """True if the terms include both an event and a harm or vehicle term."""
-    return not _EVENT_TERMS.isdisjoint(terms) and not _HARM_VEHICLE_TERMS.isdisjoint(terms)
+    """True for a strong event with harm or a vehicle, or a weak event with a vehicle."""
+    found = set(terms)
+    has_vehicle = not found.isdisjoint(_VEHICLE_TERMS)
+    strong = not found.isdisjoint(_STRONG_TERMS) and (
+        has_vehicle or not found.isdisjoint(_HARM_TERMS)
+    )
+    weak = has_vehicle and not found.isdisjoint(_WEAK_TERMS)
+    return strong or weak
 
 
 def is_candidate(text: str) -> bool:
