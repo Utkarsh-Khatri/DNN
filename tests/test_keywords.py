@@ -81,3 +81,48 @@ def test_event_stems(word: str, term: str) -> None:
 def test_reports_missed_by_earlier_rule(title: str) -> None:
     """Real headlines that the first version of the filter rejected."""
     assert is_candidate(title)
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Car hit kills 2 pedestrians in Pokhara",
+        "2 killed as tipper hits motorbike",
+        "pickup truck falls into Dhanusha stream",
+        "ट्याक्टरले किचेर एकको मृत्यु",
+        "जिपले च्यापेर चालकको मृत्यु",
+        "बसबाट खसे, चक्काले किच्दा मृत्यु",
+    ],
+)
+def test_weak_event_with_vehicle(title: str) -> None:
+    """A weak verb beside a vehicle is enough to make a candidate."""
+    assert is_candidate(title)
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Woman dies after falling off cliff in Gulmi",
+        "Oil prices hit record high, killed demand",
+        "भिरबाट खसेर एक विद्यार्थीको मृत्यु",
+        "रुखबाट लडेर एक वृद्धको मृत्यु",
+    ],
+)
+def test_weak_event_without_vehicle(title: str) -> None:
+    """Falls and figurative hits are ignored when no vehicle is named."""
+    assert not is_candidate(title)
+
+
+@pytest.mark.parametrize(
+    ("word", "term"),
+    [
+        ("किचेर", "किच"),
+        ("किच्दा", "किच"),
+        ("किचिएर", "किच"),
+        ("च्यापिएर", "च्याप"),
+        ("च्यापेर", "च्याप"),
+    ],
+)
+def test_weak_event_stems(word: str, term: str) -> None:
+    """The short stems cover the different forms of "run over" and "crushed"."""
+    assert term in match_keywords(word)
